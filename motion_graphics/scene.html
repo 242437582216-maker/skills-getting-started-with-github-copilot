@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root { --ink: #f8f2e8; --muted: #c9bba8; --accent: #ff7657; --gold: #f2c66d; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #17181d; }
+    body { font-family: Inter, Arial, sans-serif; }
+    #stage { position: relative; width: 100vw; height: 100vh; overflow: hidden; color: var(--ink); background: radial-gradient(circle at 50% 30%, #333746 0, #17181d 60%); }
+    #grain { position: absolute; inset: -20%; opacity: .08; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); transform: rotate(8deg); }
+    #orb { position: absolute; width: 62vw; aspect-ratio: 1; border-radius: 50%; right: -25%; top: -8%; background: var(--accent); filter: blur(1px); opacity: .85; }
+    #orb::after { content: ""; position: absolute; inset: 12%; border: 2px solid rgba(248,242,232,.4); border-radius: 50%; }
+    #eyebrow { position: absolute; top: 10%; left: 10%; font-size: 2.2vw; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
+    #counter { position: absolute; top: 10%; right: 10%; font-size: 2.2vw; color: var(--muted); font-variant-numeric: tabular-nums; }
+    #copy { position: absolute; left: 10%; right: 10%; top: 27%; min-height: 34%; display: flex; align-items: center; justify-content: center; text-align: center; }
+    #text { margin: 0; max-width: 90%; font-size: clamp(42px, 8vw, 128px); line-height: .96; letter-spacing: -.04em; font-weight: 800; text-wrap: balance; text-shadow: 0 10px 24px rgba(0,0,0,.25); }
+    #text .emphasis { color: var(--accent); position: relative; display: inline-block; }
+    #text .emphasis::after { content: ""; position: absolute; left: 0; right: 0; bottom: -.08em; height: .09em; background: var(--gold); transform-origin: left; }
+    #label { position: absolute; bottom: 17%; left: 10%; right: 10%; text-align: center; font-size: 2.4vw; color: var(--muted); letter-spacing: .05em; }
+    #rule { position: absolute; bottom: 10%; left: 10%; height: 3px; width: 80%; background: rgba(248,242,232,.25); transform-origin: left; }
+    #sig { position: absolute; bottom: 5%; left: 10%; font-size: 2vw; color: var(--gold); letter-spacing: .12em; }
+    .shape { position: absolute; border: 2px solid rgba(248,242,232,.3); transform: rotate(18deg); }
+    #square { width: 16vw; height: 16vw; left: 5%; bottom: 28%; }
+    #diamond { width: 9vw; height: 9vw; right: 12%; bottom: 20%; border-color: var(--gold); }
+  </style>
+</head>
+<body>
+  <main id="stage" aria-label="Motion graphics scene">
+    <div id="grain"></div><div id="orb"></div>
+    <div id="square" class="shape"></div><div id="diamond" class="shape"></div>
+    <div id="eyebrow"></div><div id="counter"></div>
+    <section id="copy"><h1 id="text"></h1></section>
+    <div id="label"></div><div id="rule"></div><div id="sig"></div>
+  </main>
+  <script>
+    window.__PROJECT__ = null;
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+    const easeOut = value => 1 - Math.pow(1 - clamp(value, 0, 1), 3);
+    const easeInOut = value => value < .5 ? 2 * value * value : 1 - Math.pow(-2 * value + 2, 2) / 2;
+    const esc = value => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[char]);
+    function activeBeat(t) {
+      return window.__PROJECT__.beats.find(beat => t >= beat.start && t < beat.end)
+        || window.__PROJECT__.beats[window.__PROJECT__.beats.length - 1];
+    }
+    function renderText(text, emphasis) {
+      const safeText = esc(text);
+      if (!emphasis || !text.includes(emphasis)) return safeText;
+      const index = text.indexOf(emphasis);
+      return esc(text.slice(0, index)) + '<span class="emphasis">' + esc(emphasis) + '</span>' + esc(text.slice(index + emphasis.length));
+    }
+    window.seek = function(t) {
+      const project = window.__PROJECT__;
+      const beat = activeBeat(t);
+      const local = clamp((t - beat.start) / Math.min(.55, beat.end - beat.start), 0, 1);
+      const progress = clamp((t - beat.start) / (beat.end - beat.start), 0, 1);
+      const entrance = easeOut(local);
+      const drift = Math.sin(t * .75) * 1.2;
+      const stage = document.getElementById("stage");
+      document.getElementById("eyebrow").textContent = project.title;
+      document.getElementById("counter").textContent = String(Math.floor(t)).padStart(2, "0") + " / " + Math.ceil(project.duration).toString().padStart(2, "0");
+      document.getElementById("text").innerHTML = renderText(beat.text, beat.emphasis);
+      document.getElementById("label").textContent = beat.layout.toUpperCase() + " / VOICE-LED";
+      document.getElementById("sig").textContent = "MOTION / 02D";
+      document.getElementById("orb").style.transform = `translate(${drift}%, ${Math.sin(t * .5) * 2}%) scale(${1 + progress * .08})`;
+      document.getElementById("copy").style.transform = `translateY(${(1 - entrance) * 34}px) scale(${.96 + entrance * .04})`;
+      document.getElementById("text").style.opacity = entrance;
+      document.getElementById("label").style.opacity = .45 + entrance * .55;
+      document.getElementById("rule").style.transform = `scaleX(${easeInOut(progress)})`;
+      document.getElementById("square").style.transform = `rotate(${18 + t * 5}deg) translate(${Math.sin(t) * 2}%, ${Math.cos(t * .7) * 2}%)`;
+      document.getElementById("diamond").style.transform = `rotate(${-12 - t * 7}deg) scale(${.92 + entrance * .08})`;
+      stage.style.backgroundPosition = `${50 + Math.sin(t * .3) * 3}% ${50 + Math.cos(t * .4) * 3}%`;
+    };
+  </script>
+</body>
+</html>

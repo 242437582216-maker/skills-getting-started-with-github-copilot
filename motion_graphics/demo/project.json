@@ -1,0 +1,13 @@
+{
+  "width": 540,
+  "height": 960,
+  "fps": 30,
+  "duration": 6,
+  "title": "Mergington Motion",
+  "beats": [
+    {"start": 0, "end": 1.5, "text": "Ideas become visible.", "emphasis": "visible", "layout": "center"},
+    {"start": 1.5, "end": 3, "text": "One beat at a time.", "emphasis": "beat", "layout": "split"},
+    {"start": 3, "end": 4.5, "text": "Type follows the voice.", "emphasis": "voice", "layout": "stacked"},
+    {"start": 4.5, "end": 6, "text": "Make the message move.", "emphasis": "move", "layout": "resolved"}
+  ]
+}
